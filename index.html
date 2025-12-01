@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Guerre des Marques 2D – God Mode</title>
+    <style>
+        /* ═══════════════════════════════════════════════════════════════
+           STYLES CSS - Mode sombre, style gamer RGB + iOS/OneUI
+           ═══════════════════════════════════════════════════════════════ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3a 50%, #0a0a2a 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 10px;
+        }
+
+        /* Titre principal avec effet RGB */
+        h1 {
+            text-align: center;
+            font-size: clamp(1.1rem, 3.5vw, 1.8rem);
+            background: linear-gradient(90deg, #00d4ff, #a855f7, #ff006e, #ffd700);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            animation: rgb-shift 4s ease infinite;
+        }
+
+        @keyframes rgb-shift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        /* Écran d'intro */
+        #intro-screen {
+            background: rgba(20, 20, 40, 0.95);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 2px solid rgba(168, 85, 247, 0.3);
+            box-shadow: 0 0 30px rgba(168, 85, 247, 0.2);
+        }
+
+        #intro-screen h2 {
+            color: #a855f7;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.3rem;
+        }
+
+        #intro-screen p {
+            line-height: 1.7;
+            color: #c0c0d0;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+        }
+
+        .highlight { color: #00d4ff; font-weight: bold; }
+        .warning { color: #ff006e; font-weight: bold; }
+        .gold { color: #ffd700; font-weight: bold; }
+        .god { 
+            background: linear-gradient(90deg, #00d4ff, #a855f7, #ff006e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: bold;
+        }
+
+        /* Sélection de personnage */
+        #character-select {
+            display: none;
+            background: rgba(20, 20, 40, 0.95);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 2px solid rgba(0, 212, 255, 0.3);
+        }
+
+        #character-select h2 {
+            text-align: center;
+            color: #00d4ff;
+            margin-bottom: 20px;
+        }
+
+        .char-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+            gap: 10px;
+        }
+
+        .char-btn {
+            background: linear-gradient(145deg, #1a1a3a, #2a2a5a);
+            border: 2px solid rgba(168, 85, 247, 0.4);
+            border-radius: 15px;
+            padding: 12px 8px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.85rem;
+        }
+
+        .char-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(168, 85, 247, 0.4);
+            border-color: #a855f7;
+        }
+
+        .char-btn.special {
+            border-color: rgba(255, 215, 0, 0.6);
+            background: linear-gradient(145deg, #2a2a3a, #3a3a5a);
+        }
+
+        .char-btn.special:hover {
+            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.4);
+            border-color: #ffd700;
+        }
+
+        .char-btn .emoji {
+            font-size: 1.4rem;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .char-btn .transform-info {
+            font-size: 0.65rem;
+            color: #ffd700;
+            margin-top: 3px;
+        }
+
+        /* Zone de jeu */
+        #game-area { display: none; }
+
+        #game-canvas {
+            display: block;
+            margin: 0 auto;
+            background: linear-gradient(180deg, #0a0a2a 0%, #1a1a4a 100%);
+            border-radius: 20px;
+            border: 3px solid rgba(168, 85, 247, 0.4);
+            box-shadow: 0 0 40px rgba(168, 85, 247, 0.3);
+        }
+
+        /* Stats du joueur */
+        #player-stats {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            background: rgba(20, 20, 40, 0.9);
+            border-radius: 15px;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 5px 12px;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: #888;
+        }
+
+        .stat-value {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+
+        .stat-value.xp { color: #a855f7; }
+        .stat-value.credits { color: #ffd700; }
+        .stat-value.form { 
+            font-size: 0.85rem;
+            background: linear-gradient(90deg, #ffd700, #ff6600);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Boutons d'action */
+        #action-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .action-btn {
+            padding: 12px 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .btn-attack {
+            background: linear-gradient(145deg, #ff006e, #ff4488);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(255, 0, 110, 0.4);
+        }
+
+        .btn-defend {
+            background: linear-gradient(145deg, #00d4ff, #0099cc);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-special {
+            background: linear-gradient(145deg, #a855f7, #8833dd);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(168, 85, 247, 0.4);
+        }
+
+        .btn-transform {
+            background: linear-gradient(145deg, #ffd700, #ffaa00);
+            color: #000;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+            animation: pulse-gold 1.5s infinite;
+        }
+
+        .btn-transform.ssj3 {
+            background: linear-gradient(145deg, #ffff00, #ffd700, #ff8800);
+            animation: pulse-ssj3 1s infinite;
+        }
+
+        .btn-transform.dragon {
+            background: linear-gradient(145deg, #ff6600, #ff4400);
+            animation: pulse-dragon 1.2s infinite;
+        }
+
+        .btn-transform.god {
+            background: linear-gradient(145deg, #00d4ff, #0088ff, #00d4ff);
+            color: #fff;
+            animation: pulse-god 1.5s infinite;
+        }
+
+        .btn-transform.apple-god {
+            background: linear-gradient(145deg, #ffffff, #e0e0ff, #ffffff);
+            color: #333;
+            animation: pulse-apple 1.5s infinite;
+        }
+
+        .btn-fusion {
+            background: linear-gradient(145deg, #ff006e, #a855f7, #00d4ff);
+            background-size: 200% 200%;
+            animation: gradient-shift 2s ease infinite;
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(168, 85, 247, 0.6);
+        }
+
+        @keyframes pulse-gold {
+            0%, 100% { box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4); }
+            50% { box-shadow: 0 4px 30px rgba(255, 215, 0, 0.8); }
+        }
+
+        @keyframes pulse-ssj3 {
+            0%, 100% { box-shadow: 0 4px 15px rgba(255, 200, 0, 0.5); }
+            50% { box-shadow: 0 4px 40px rgba(255, 255, 0, 1); }
+        }
+
+        @keyframes pulse-dragon {
+            0%, 100% { box-shadow: 0 4px 15px rgba(255, 100, 0, 0.5); }
+            50% { box-shadow: 0 4px 35px rgba(255, 68, 0, 0.9); }
+        }
+
+        @keyframes pulse-god {
+            0%, 100% { box-shadow: 0 4px 15px rgba(0, 212, 255, 0.5); }
+            50% { box-shadow: 0 4px 35px rgba(0, 212, 255, 0.9); }
+        }
+
+        @keyframes pulse-apple {
+            0%, 100% { box-shadow: 0 4px 15px rgba(255, 255, 255, 0.5); }
+            50% { box-shadow: 0 4px 35px rgba(200, 200, 255, 0.9); }
+        }
+
+        @keyframes gradient-shift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .action-btn:hover { transform: translateY(-2px); }
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Journal de combat */
+        #combat-log {
+            background: rgba(10, 10, 30, 0.95);
+            border-radius: 15px;
+            padding: 12px;
+            margin-top: 10px;
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            max-height: 140px;
+            overflow-y: auto;
+        }
+
+        #combat-log h3 {
+            color: #a855f7;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+        }
+
+        #log-content { font-size: 0.8rem; line-height: 1.5; }
+
+        .log-entry {
+            padding: 2px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .log-player { color: #00d4ff; }
+        .log-enemy { color: #ff006e; }
+        .log-special { color: #a855f7; }
+        .log-transform { color: #ffd700; }
+        .log-ssj3 { color: #ffff00; text-shadow: 0 0 5px #ffd700; }
+        .log-dragon { color: #ff6600; }
+        .log-god { color: #00d4ff; text-shadow: 0 0 5px #00d4ff; }
+        .log-apple-god { color: #e0e0ff; text-shadow: 0 0 5px #ffffff; }
+        .log-fusion { 
+            background: linear-gradient(90deg, #ff006e, #a855f7, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: bold;
+        }
+
+        /* Bouton commencer */
+        .start-btn {
+            display: block;
+            width: 100%;
+            max-width: 280px;
+            margin: 20px auto;
+            padding: 16px 35px;
+            background: linear-gradient(145deg, #a855f7, #7c3aed);
+            border: none;
+            border-radius: 50px;
+            color: #fff;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 30px rgba(168, 85, 247, 0.5);
+        }
+
+        .start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 40px rgba(168, 85, 247, 0.7);
+        }
+
+        /* Avertissement Boss */
+        #boss-warning {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #boss-warning .warning-content {
+            text-align: center;
+            animation: shake 0.5s infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        #boss-warning h2 {
+            font-size: 1.8rem;
+            color: #ff006e;
+            text-shadow: 0 0 30px #ff006e;
+            margin-bottom: 20px;
+        }
+
+        /* Écran de fin */
+        #end-screen {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        #end-screen h2 { font-size: 2.2rem; margin-bottom: 20px; }
+        #end-screen.victory h2 { color: #00d4ff; text-shadow: 0 0 40px #00d4ff; }
+        #end-screen.defeat h2 { color: #ff006e; text-shadow: 0 0 40px #ff006e; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(20, 20, 40, 0.5); }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #a855f7, #00d4ff);
+            border-radius: 3px;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .container { padding: 5px; }
+            h1 { font-size: 1rem; }
+            .char-btn { padding: 10px 5px; font-size: 0.75rem; }
+            .char-btn .emoji { font-size: 1.2rem; }
+            .action-btn { padding: 10px 8px; font-size: 0.8rem; }
+            #player-stats { padding: 8px; }
+            .stat-item { padding: 3px 6px; }
+            .stat-value { font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚔️ Guerre des Marques 2D – God Mode ⚔️</h1>
+
+        <!-- Écran d'introduction -->
+        <div id="intro-screen">
+            <h2>📜 L'Histoire Ultime</h2>
+            <p>
+                Le <span class="highlight">Cyber-Monde</span> est envahi par <span class="warning">Acer</span>, 
+                <span class="warning">Packard Bell</span> et <span class="warning">Huawei</span>.
+            </p>
+            <p>
+                Les marques alliées possèdent des transformations légendaires :<br>
+                • <span class="gold">ASUS : SSJ → SSJ2 → SSJ3</span><br>
+                • <span style="color:#ff6600;">MSI : SSJ Dragon → SSJ2 Dragon</span><br>
+                • <span style="color:#00d4ff;">Samsung : Ultra God Mode</span><br>
+                • <span style="color:#e0e0ff;">Apple : UI God Form</span>
+            </p>
+            <p>
+                Le boss final <span class="warning">AH-Fusion</span> menace tout le système.
+                Seule la fusion ultime <span class="god">OmniFusion</span> peut le vaincre !
+            </p>
+            <button class="start-btn" onclick="showCharacterSelect()">🎮 COMMENCER</button>
+        </div>
+
+        <!-- Sélection de personnage -->
+        <div id="character-select">
+            <h2>⚡ Choisis ta Marque ⚡</h2>
+            <div class="char-grid" id="char-grid"></div>
+        </div>
+
+        <!-- Zone de jeu -->
+        <div id="game-area">
+            <canvas id="game-canvas" width="800" height="400"></canvas>
+            
+            <div id="player-stats">
+                <div class="stat-item">
+                    <div class="stat-label">Niveau</div>
+                    <div class="stat-value" id="stat-level">1</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">XP</div>
+                    <div class="stat-value xp" id="stat-xp">0/100</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Crédits</div>
+                    <div class="stat-value credits" id="stat-credits">0 💰</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Forme</div>
+                    <div class="stat-value form" id="stat-form">Normal</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Combat</div>
+                    <div class="stat-value" id="stat-combat">1/4</div>
+                </div>
+            </div>
+
+            <div id="action-buttons">
+                <button class="action-btn btn-attack" id="btn-attack" onclick="playerAction('attack')">⚔️ Attaquer</button>
+                <button class="action-btn btn-defend" id="btn-defend" onclick="playerAction('defend')">🛡️ Défendre</button>
+                <button class="action-btn btn-special" id="btn-special" onclick="playerAction('special')">💥 Pouvoir</button>
+                <button class="action-btn btn-transform" id="btn-transform" onclick="playerAction('transform')" style="display:none;">⚡ Transform</button>
+                <button class="action-btn btn-fusion" id="btn-fusion" onclick="playerAction('fusion')" style="display:none;">🌟 OMNIFUSION</button>
+            </div>
+
+            <div id="combat-log">
+                <h3>📋 Journal de Combat</h3>
+                <div id="log-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Avertissement Boss -->
+    <div id="boss-warning">
+        <div class="warning-content">
+            <h2>⚠️ Faire attention !<br>AH-Fusion approche ! ⚠️</h2>
+            <button class="start-btn" onclick="startBossFight()">AFFRONTER LE BOSS</button>
+        </div>
+    </div>
+
+    <!-- Écran de fin -->
+    <div id="end-screen">
+        <h2 id="end-title"></h2>
+        <p id="end-message" style="font-size: 1.1rem; margin-bottom: 20px; text-align: center;"></p>
+        <button class="start-btn" onclick="location.reload()">🔄 REJOUER</button>
+    </div>
+
+    <script>
+        /* ═══════════════════════════════════════════════════════════════════════════════════
+           GUERRE DES MARQUES 2D – GOD MODE
+           Jeu de combat au tour par tour en HTML5 Canvas
+           
+           ══════════════════════════════════════════════════════════════════════════════════
+           SYSTÈME DE TRANSFORMATION (expliqué) :
+           
+           ▸ ASUS : Normal → SSJ → SSJ2 → SSJ3
+             - SSJ : énergie >= 40 OU HP < 60%
+             - SSJ2 : forme SSJ + (énergie >= 70 OU HP < 40%)
+             - SSJ3 : forme SSJ2 + (énergie >= 100 OU HP < 20% OU boss présent)
+           
+           ▸ MSI : Normal → SSJ Dragon → SSJ2 Dragon
+             - SSJ Dragon : 2 utilisations de pouvoir spécial OU HP < 50%
+             - SSJ2 Dragon : forme SSJ Dragon + (3 pouvoirs utilisés OU HP < 30% OU boss)
+           
+           ▸ Samsung : Normal → Ultra God Mode
+             - Ultra God : énergie >= 80 OU HP < 35% OU boss présent
+           
+           ▸ Apple : Normal → UI God Form
+             - UI God Form : 3 pouvoirs utilisés OU HP < 40% OU boss présent
+           
+           ▸ OmniFusion : disponible uniquement contre le boss final après avoir battu les 3 méchants
+           ═══════════════════════════════════════════════════════════════════════════════════ */
+
+        // ═══════════════════════════════════════════════════════════════
+        // DÉFINITION DES MARQUES GENTILLES
+        // ═══════════════════════════════════════════════════════════════
+
+        const GOOD_BRANDS = {
+            ASUS: {
+                name: "ASUS", emoji: "🎮", color: "#00d4ff",
+                hp: 100, maxHp: 100, atk: 18, def: 12, spd: 15,
+                special: "ROG Overdrive", specialPower: 35,
+                // Formes : 0=Normal, 1=SSJ, 2=SSJ2, 3=SSJ3
+                maxForm: 3, form: 0, energy: 0, specialUses: 0,
+                canTransform: true
+            },
+            MSI: {
+                name: "MSI", emoji: "🐉", color: "#ff4444",
+                hp: 95, maxHp: 95, atk: 20, def: 10, spd: 14,
+                special: "Dragon Strike", specialPower: 38,
+                // Formes : 0=Normal, 1=SSJ Dragon, 2=SSJ2 Dragon
+                maxForm: 2, form: 0, energy: 0, specialUses: 0,
+                canTransform: true
+            },
+            Apple: {
+                name: "Apple", emoji: "🍎", color: "#a0a0a0",
+                hp: 90, maxHp: 90, atk: 16, def: 14, spd: 18,
+                special: "Neural Engine Boost", specialPower: 32,
+                // Formes : 0=Normal, 1=UI God Form
+                maxForm: 1, form: 0, energy: 0, specialUses: 0,
+                canTransform: true
+            },
+            Samsung: {
+                name: "Samsung", emoji: "📱", color: "#1428a0",
+                hp: 92, maxHp: 92, atk: 17, def: 13, spd: 16,
+                special: "Galaxy Burst", specialPower: 33,
+                // Formes : 0=Normal, 1=Ultra God Mode
+                maxForm: 1, form: 0, energy: 0, specialUses: 0,
+                canTransform: true
+            },
+            Gigabyte: {
+                name: "Gigabyte", emoji: "💾", color: "#ff6600",
+                hp: 105, maxHp: 105, atk: 17, def: 13, spd: 12,
+                special: "Aorus Power", specialPower: 30,
+                maxForm: 0, form: 0, energy: 0, specialUses: 0,
+                canTransform: false
+            },
+            HP: {
+                name: "HP", emoji: "🖥️", color: "#0096d6",
+                hp: 100, maxHp: 100, atk: 15, def: 15, spd: 13,
+                special: "Omen Blast", specialPower: 28,
+                maxForm: 0, form: 0, energy: 0, specialUses: 0,
+                canTransform: false
+            },
+            Lenovo: {
+                name: "Lenovo", emoji: "💻", color: "#e2231a",
+                hp: 98, maxHp: 98, atk: 15, def: 14, spd: 14,
+                special: "Legion Strike", specialPower: 29,
+                maxForm: 0, form: 0, energy: 0, specialUses: 0,
+                canTransform: false
+            },
+            Dell: {
+                name: "Dell", emoji: "🖱️", color: "#007db8",
+                hp: 100, maxHp: 100, atk: 16, def: 14, spd: 13,
+                special: "Alienware Surge", specialPower: 31,
+                maxForm: 0, form: 0, energy: 0, specialUses: 0,
+                canTransform: false
+            },
+            Razer: {
+                name: "Razer", emoji: "🐍", color: "#44d62c",
+                hp: 85, maxHp: 85, atk: 22, def: 9, spd: 20,
+                special: "Chroma Strike", specialPower: 40,
+                maxForm: 0, form: 0, energy: 0, specialUses: 0,
+                canTransform: false
+            },
+            Alienware: {
+                name: "Alienware", emoji: "👽", color: "#00ffcc",
+                hp: 95, maxHp: 95, atk: 19, def: 11, spd: 16,
+                special: "Alien Core", specialPower: 36,
+                maxForm: 0, form: 0, energy: 0, specialUses: 0,
+                canTransform: false
+            }
+        };
+
+        // ═══════════════════════════════════════════════════════════════
+        // DÉFINITION DES ENNEMIS
+        // ═══════════════════════════════════════════════════════════════
+
+        const ENEMIES = [
+            {
+                name: "Acer", emoji: "🦠", color: "#83b81a",
+                hp: 80, maxHp: 80, atk: 14, def: 8, spd: 10,
+                special: "Attaque Malware", specialPower: 25,
+                attacks: ["Malware", "Surchauffe", "Bug Critique"]
+            },
+            {
+                name: "Packard Bell", emoji: "💀", color: "#666666",
+                hp: 90, maxHp: 90, atk: 16, def: 10, spd: 8,
+                special: "Corruption Système", specialPower: 28,
+                attacks: ["Corruption Système", "Écran Bleu", "Freeze Total"]
+            },
+            {
+                name: "Huawei", emoji: "🕵️", color: "#cf0a2c",
+                hp: 100, maxHp: 100, atk: 18, def: 12, spd: 14,
+                special: "Spyware Injection", specialPower: 32,
+                attacks: ["Spyware", "Vol de Données", "Cyber Attaque"]
+            }
+        ];
+
+        // Boss Final : AH-Fusion
+        const BOSS = {
+            name: "AH-Fusion", emoji: "☠️", color: "#ff0066",
+            hp: 300, maxHp: 300, atk: 32, def: 20, spd: 18,
+            special: "Quantum Malware", specialPower: 55,
+            attacks: ["Spyware Overdrive", "Quantum Malware", "Kernel Collapse"]
+        };
+
+        // OmniFusion (fusion ultime)
+        const OMNIFUSION = {
+            name: "OmniFusion", emoji: "🌟", color: "#ff00ff",
+            hp: 250, maxHp: 250, atk: 55, def: 30, spd: 35,
+            special: "Omni Core Burst", specialPower: 100,
+            form: 99 // Forme fusion spéciale
+        };
+
+        // ═══════════════════════════════════════════════════════════════
+        // VARIABLES GLOBALES
+        // ═══════════════════════════════════════════════════════════════
+
+        let canvas, ctx;
+        let player = null;
+        let enemy = null;
+        let currentEnemyIndex = 0;
+        let isPlayerTurn = true;
+        let gameState = "intro";
+        let playerLevel = 1;
+        let playerXP = 0;
+        let xpToNextLevel = 100;
+        let credits = 0;
+        let defeatedEnemies = 0;
+        let isDefending = false;
+        let canTransformNow = false;
+        let canFusion = false;
+        let originalPlayerKey = "";
+
+        // Animations
+        let animations = [];
+        let shakePlayer = 0;
+        let shakeEnemy = 0;
+        let particules = [];
+
+        // ═══════════════════════════════════════════════════════════════
+        // INITIALISATION
+        // ═══════════════════════════════════════════════════════════════
+
+        function init() {
+            canvas = document.getElementById("game-canvas");
+            ctx = canvas.getContext("2d");
+            resizeCanvas();
+            window.addEventListener("resize", resizeCanvas);
+            generateCharacterButtons();
+        }
+
+        function resizeCanvas() {
+            const container = document.querySelector(".container");
+            const maxWidth = Math.min(800, container.clientWidth - 20);
+            canvas.width = maxWidth;
+            canvas.height = maxWidth * 0.5;
+        }
+
+        function generateCharacterButtons() {
+            const grid = document.getElementById("char-grid");
+            grid.innerHTML = "";
+            
+            for (const [key, brand] of Object.entries(GOOD_BRANDS)) {
+                const btn = document.createElement("button");
+                btn.className = brand.canTransform ? "char-btn special" : "char-btn";
+                
+                let transformInfo = "";
+                if (key === "ASUS") transformInfo = "SSJ → SSJ2 → SSJ3";
+                else if (key === "MSI") transformInfo = "SSJ Dragon → SSJ2";
+                else if (key === "Samsung") transformInfo = "Ultra God Mode";
+                else if (key === "Apple") transformInfo = "UI God Form";
+                
+                btn.innerHTML = `
+                    <span class="emoji">${brand.emoji}</span>
+                    ${brand.name}
+                    ${transformInfo ? `<div class="transform-info">${transformInfo}</div>` : ""}
+                `;
+                btn.onclick = () => selectCharacter(key);
+                grid.appendChild(btn);
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // NAVIGATION
+        // ═══════════════════════════════════════════════════════════════
+
+        function showCharacterSelect() {
+            document.getElementById("intro-screen").style.display = "none";
+            document.getElementById("character-select").style.display = "block";
+            gameState = "select";
+        }
+
+        function selectCharacter(brandKey) {
+            player = JSON.parse(JSON.stringify(GOOD_BRANDS[brandKey]));
+            player.key = brandKey;
+            originalPlayerKey = brandKey;
+            
+            document.getElementById("character-select").style.display = "none";
+            document.getElementById("game-area").style.display = "block";
+            
+            startBattle();
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // GESTION DES COMBATS
+        // ═══════════════════════════════════════════════════════════════
+
+        function startBattle() {
+            gameState = "battle";
+            isPlayerTurn = true;
+            isDefending = false;
+            
+            if (currentEnemyIndex < ENEMIES.length) {
+                enemy = JSON.parse(JSON.stringify(ENEMIES[currentEnemyIndex]));
+                enemy.hp += playerLevel * 8;
+                enemy.maxHp = enemy.hp;
+                enemy.atk += Math.floor(playerLevel / 2);
+            }
+            
+            updateUI();
+            addLog(`⚔️ Combat contre ${enemy.name} !`, "log-enemy");
+            gameLoop();
+        }
+
+        function startBossFight() {
+            document.getElementById("boss-warning").style.display = "none";
+            gameState = "boss";
+            
+            enemy = JSON.parse(JSON.stringify(BOSS));
+            enemy.hp += playerLevel * 15;
+            enemy.maxHp = enemy.hp;
+            
+            isPlayerTurn = true;
+            isDefending = false;
+            
+            // OmniFusion disponible contre le boss
+            if (defeatedEnemies >= 3) {
+                canFusion = true;
+                document.getElementById("btn-fusion").style.display = "block";
+                addLog("💫 Les alliés sont prêts ! OmniFusion disponible !", "log-fusion");
+            }
+            
+            updateUI();
+            addLog(`☠️ BOSS FINAL : ${enemy.name} apparaît !`, "log-enemy");
+            gameLoop();
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // ACTIONS DU JOUEUR
+        // ═══════════════════════════════════════════════════════════════
+
+        function playerAction(action) {
+            if (!isPlayerTurn || gameState === "end") return;
+            
+            isDefending = false;
+            let damage = 0;
+            
+            switch(action) {
+                case "attack":
+                    damage = calculateDamage(player.atk, enemy.def);
+                    enemy.hp -= damage;
+                    shakeEnemy = 12;
+                    addLog(`${player.emoji} ${player.name} attaque ! -${damage} HP`, "log-player");
+                    player.energy += 12;
+                    createHitParticles(canvas.width * 0.75, canvas.height * 0.5, enemy.color);
+                    break;
+                    
+                case "defend":
+                    isDefending = true;
+                    addLog(`🛡️ ${player.name} se défend !`, "log-player");
+                    player.energy += 8;
+                    break;
+                    
+                case "special":
+                    damage = calculateDamage(player.specialPower, enemy.def * 0.4);
+                    enemy.hp -= damage;
+                    shakeEnemy = 18;
+                    player.specialUses++;
+                    player.energy += 20;
+                    
+                    const specialMsg = getSpecialMessage(damage);
+                    addLog(specialMsg, getLogClassForForm());
+                    createHitParticles(canvas.width * 0.75, canvas.height * 0.5, player.color, true);
+                    break;
+                    
+                case "transform":
+                    performTransformation();
+                    return;
+                    
+                case "fusion":
+                    performFusion();
+                    return;
+            }
+            
+            checkTransformationAvailable();
+            
+            if (enemy.hp <= 0) {
+                enemyDefeated();
+                return;
+            }
+            
+            isPlayerTurn = false;
+            updateUI();
+            setTimeout(enemyTurn, 1000);
+        }
+
+        function getSpecialMessage(damage) {
+            const p = player;
+            if (p.form === 99) return `🌟 OmniFusion lance Omni Core Burst !!! -${damage} HP`;
+            
+            if (p.key === "ASUS") {
+                if (p.form === 3) return `💥⚡ ROG Overdrive SSJ3 submerge l'ennemi ! -${damage} HP`;
+                if (p.form === 2) return `⚡💛 ROG Overdrive SSJ2 frappe ! -${damage} HP`;
+                if (p.form === 1) return `💛 ROG Overdrive SSJ frappe ! -${damage} HP`;
+            }
+            if (p.key === "MSI") {
+                if (p.form === 2) return `🔥⚡ Dragon Fury SSJ2 déchaîne l'enfer ! -${damage} HP`;
+                if (p.form === 1) return `🔥 Dragon Fury SSJ déchaîne les flammes ! -${damage} HP`;
+            }
+            if (p.key === "Samsung" && p.form === 1) {
+                return `🌌 Ultra OneUI God Beam frappe avec précision divine ! -${damage} HP`;
+            }
+            if (p.key === "Apple" && p.form === 1) {
+                return `🤯 Neural Engine God Burst réécrit le système ! -${damage} HP`;
+            }
+            
+            return `💥 ${p.name} active ${p.special} ! -${damage} HP`;
+        }
+
+        function getLogClassForForm() {
+            if (player.form === 99) return "log-fusion";
+            if (player.key === "ASUS" && player.form >= 3) return "log-ssj3";
+            if (player.key === "ASUS" && player.form >= 1) return "log-transform";
+            if (player.key === "MSI" && player.form >= 1) return "log-dragon";
+            if (player.key === "Samsung" && player.form === 1) return "log-god";
+            if (player.key === "Apple" && player.form === 1) return "log-apple-god";
+            return "log-special";
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // SYSTÈME DE TRANSFORMATION
+        // Logique détaillée pour chaque personnage
+        // ═══════════════════════════════════════════════════════════════
+
+        function checkTransformationAvailable() {
+            canTransformNow = false;
+            const btnTransform = document.getElementById("btn-transform");
+            
+            if (!player.canTransform || player.form >= player.maxForm) {
+                btnTransform.style.display = "none";
+                return;
+            }
+            
+            const hpRatio = player.hp / player.maxHp;
+            const isBoss = gameState === "boss";
+            
+            /* ═══════════════════════════════════════════════════════
+               ASUS : SSJ (form 1), SSJ2 (form 2), SSJ3 (form 3)
+               - SSJ : énergie >= 40 OU HP < 60%
+               - SSJ2 : déjà SSJ + (énergie >= 70 OU HP < 40%)
+               - SSJ3 : déjà SSJ2 + (énergie >= 100 OU HP < 20% OU boss)
+               ═══════════════════════════════════════════════════════ */
+            if (player.key === "ASUS") {
+                if (player.form === 0 && (player.energy >= 40 || hpRatio < 0.6)) {
+                    canTransformNow = true;
+                    btnTransform.textContent = "⚡ SSJ";
+                    btnTransform.className = "action-btn btn-transform";
+                }
+                else if (player.form === 1 && (player.energy >= 70 || hpRatio < 0.4)) {
+                    canTransformNow = true;
+                    btnTransform.textContent = "⚡ SSJ2";
+                    btnTransform.className = "action-btn btn-transform";
+                }
+                else if (player.form === 2 && (player.energy >= 100 || hpRatio < 0.2 || isBoss)) {
+                    canTransformNow = true;
+                    btnTransform.textContent = "💥 SSJ3";
+                    btnTransform.className = "action-btn btn-transform ssj3";
+                }
+            }
+            
+            /* ═══════════════════════════════════════════════════════
+               MSI : SSJ Dragon (form 1), SSJ2 Dragon (form 2)
+               - SSJ Dragon : 2 pouvoirs utilisés OU HP < 50%
+               - SSJ2 Dragon : déjà SSJ Dragon + (3 pouvoirs OU HP < 30% OU boss)
+               ═══════════════════════════════════════════════════════ */
+            else if (player.key === "MSI") {
+                if (player.form === 0 && (player.specialUses >= 2 || hpRatio < 0.5)) {
+                    canTransformNow = true;
+                    btnTransform.textContent = "🔥 SSJ Dragon";
+                    btnTransform.className = "action-btn btn-transform dragon";
+                }
+                else if (player.form === 1 && (player.specialUses >= 4 || hpRatio < 0.3 || isBoss)) {
+                    canTransformNow = true;
+                    btnTransform.textContent = "🔥⚡ SSJ2 Dragon";
+                    btnTransform.className = "action-btn btn-transform dragon";
+                }
+            }
+            
+            /* ═══════════════════════════════════════════════════════
+               Samsung : Ultra God Mode (form 1)
+               - Ultra God : énergie >= 80 OU HP < 35% OU boss
+               ═══════════════════════════════════════════════════════ */
+            else if (player.key === "Samsung") {
+                if (player.form === 0 && (player.energy >= 80 || hpRatio < 0.35 || isBoss)) {
+                    canTransformNow = true;
+                    btnTransform.textContent = "🌌 Ultra God";
+                    btnTransform.className = "action-btn btn-transform god";
+                }
+            }
+            
+            /* ═══════════════════════════════════════════════════════
+               Apple : UI God Form (form 1)
+               - UI God Form : 3 pouvoirs utilisés OU HP < 40% OU boss
+               ═══════════════════════════════════════════════════════ */
+            else if (player.key === "Apple") {
+                if (player.form === 0 && (player.specialUses >= 3 || hpRatio < 0.4 || isBoss)) {
+                    canTransformNow = true;
+                    btnTransform.textContent = "✨ UI God Form";
+                    btnTransform.className = "action-btn btn-transform apple-god";
+                }
+            }
+            
+            btnTransform.style.display = canTransformNow ? "block" : "none";
+        }
+
+        function performTransformation() {
+            /* ═══════════════════════════════════════════════════════
+               TRANSFORMATIONS ASUS SSJ / SSJ2 / SSJ3
+               ═══════════════════════════════════════════════════════ */
+            if (player.key === "ASUS") {
+                if (player.form === 0) {
+                    // → ASUS SSJ
+                    player.form = 1;
+                    player.name = "ASUS SSJ";
+                    player.atk += 8;
+                    player.spd += 6;
+                    player.special = "ROG Overdrive SSJ";
+                    player.specialPower += 12;
+                    player.color = "#ffd700";
+                    
+                    addLog("✨ ASUS libère son énergie…", "log-transform");
+                    setTimeout(() => addLog("💛 ASUS passe en mode SSJ !! 💛", "log-transform"), 500);
+                    createTransformAnimation("#ffd700");
+                }
+                else if (player.form === 1) {
+                    // → ASUS SSJ2
+                    player.form = 2;
+                    player.name = "ASUS SSJ2";
+                    player.atk += 12;
+                    player.spd += 8;
+                    player.def += 4;
+                    player.special = "ROG Overdrive SSJ2";
+                    player.specialPower += 18;
+                    player.color = "#ffee00";
+                    
+                    addLog("⚡ ASUS dépasse ses limites…", "log-transform");
+                    setTimeout(() => addLog("⚡💛 ASUS atteint le niveau SSJ2 !! ⚡💛", "log-transform"), 500);
+                    createTransformAnimation("#ffee00", true);
+                }
+                else if (player.form === 2) {
+                    // → ASUS SSJ3
+                    player.form = 3;
+                    player.name = "ASUS SSJ3";
+                    player.atk += 18;
+                    player.spd += 10;
+                    player.def += 6;
+                    player.special = "ROG Overdrive SSJ3";
+                    player.specialPower += 30;
+                    player.color = "#ffff00";
+                    
+                    addLog("💥 ASUS brise toutes ses limites…", "log-ssj3");
+                    setTimeout(() => addLog("💥⚡💛 ASUS atteint le niveau SSJ3 !!! 💥⚡💛", "log-ssj3"), 500);
+                    createTransformAnimation("#ffff00", true, true);
+                }
+            }
+            
+            /* ═══════════════════════════════════════════════════════
+               TRANSFORMATIONS MSI SSJ DRAGON / SSJ2 DRAGON
+               ═══════════════════════════════════════════════════════ */
+            else if (player.key === "MSI") {
+                if (player.form === 0) {
+                    // → MSI SSJ Dragon
+                    player.form = 1;
+                    player.name = "MSI SSJ Dragon";
+                    player.atk += 10;
+                    player.def += 6;
+                    player.spd += 4;
+                    player.special = "Dragon Fury SSJ";
+                    player.specialPower += 15;
+                    player.color = "#ff6600";
+                    
+                    addLog("🔥 MSI invoque la puissance du Dragon…", "log-dragon");
+                    setTimeout(() => addLog("🔥 MSI passe en mode SSJ Dragon !! 🔥", "log-dragon"), 500);
+                    createTransformAnimation("#ff6600");
+                }
+                else if (player.form === 1) {
+                    // → MSI SSJ2 Dragon
+                    player.form = 2;
+                    player.name = "MSI SSJ2 Dragon";
+                    player.atk += 15;
+                    player.def += 10;
+                    player.spd += 6;
+                    player.special = "Dragon Fury SSJ2";
+                    player.specialPower += 25;
+                    player.color = "#ff4400";
+                    
+                    addLog("🔥⚡ La colère du Dragon atteint un nouveau stade…", "log-dragon");
+                    setTimeout(() => addLog("🔥⚡ MSI devient SSJ2 Dragon !! 🔥⚡", "log-dragon"), 500);
+                    createTransformAnimation("#ff4400", true);
+                }
+            }
+            
+            /* ═══════════════════════════════════════════════════════
+               TRANSFORMATION SAMSUNG ULTRA GOD MODE
+               ═══════════════════════════════════════════════════════ */
+            else if (player.key === "Samsung") {
+                player.form = 1;
+                player.name = "Samsung Ultra God";
+                player.atk += 15;
+                player.spd += 12;
+                player.def += 8;
+                player.special = "Ultra OneUI God Beam";
+                player.specialPower += 28;
+                player.color = "#00d4ff";
+                
+                addLog("🌌 Samsung libère son Ultra Power…", "log-god");
+                setTimeout(() => addLog("🌌 Samsung passe en Ultra God Mode !! 🌌", "log-god"), 500);
+                createGodAnimation("#00d4ff");
+            }
+            
+            /* ═══════════════════════════════════════════════════════
+               TRANSFORMATION APPLE UI GOD FORM
+               ═══════════════════════════════════════════════════════ */
+            else if (player.key === "Apple") {
+                player.form = 1;
+                player.name = "Apple UI God";
+                player.atk += 14;
+                player.spd += 14;
+                player.def += 5;
+                player.special = "Neural Engine God Burst";
+                player.specialPower += 30;
+                player.color = "#e0e0ff";
+                
+                addLog("✨ Apple atteint la UI God Form…", "log-apple-god");
+                setTimeout(() => addLog("✨ L'interface divine se matérialise ! ✨", "log-apple-god"), 500);
+                createGodAnimation("#ffffff");
+            }
+            
+            player.energy = 0;
+            canTransformNow = false;
+            document.getElementById("btn-transform").style.display = "none";
+            updateUI();
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // OMNIFUSION (ASUS + MSI + Apple max)
+        // ═══════════════════════════════════════════════════════════════
+
+        function performFusion() {
+            const savedLevel = playerLevel;
+            
+            player = JSON.parse(JSON.stringify(OMNIFUSION));
+            player.hp = player.maxHp;
+            player.key = "OmniFusion";
+            player.canTransform = false;
+            
+            // Bonus de niveau
+            player.atk += savedLevel * 3;
+            player.def += savedLevel * 2;
+            player.hp += savedLevel * 8;
+            player.maxHp = player.hp;
+            
+            addLog("💫 Les alliés au maximum de leur puissance fusionnent…", "log-fusion");
+            setTimeout(() => addLog("💥 OMNIFUSION est né ! 💥", "log-fusion"), 800);
+            
+            createFusionAnimation();
+            
+            canFusion = false;
+            document.getElementById("btn-fusion").style.display = "none";
+            document.getElementById("btn-transform").style.display = "none";
+            updateUI();
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // TOUR DE L'ENNEMI
+        // ═══════════════════════════════════════════════════════════════
+
+        function enemyTurn() {
+            if (gameState === "end") return;
+            
+            let damage = 0;
+            const useSpecial = Math.random() < 0.35;
+            
+            if (useSpecial) {
+                const attackName = enemy.attacks[Math.floor(Math.random() * enemy.attacks.length)];
+                damage = calculateDamage(enemy.specialPower, isDefending ? player.def * 2.5 : player.def);
+                
+                if (gameState === "boss") {
+                    addLog(`⚠️ ${enemy.name} déclenche ${attackName} !! ⚠️ -${damage} HP`, "log-enemy");
+                } else {
+                    addLog(`⚠️ ${enemy.name} utilise ${attackName} ! -${damage} HP`, "log-enemy");
+                }
+            } else {
+                damage = calculateDamage(enemy.atk, isDefending ? player.def * 2.5 : player.def);
+                addLog(`${enemy.emoji} ${enemy.name} attaque ! -${damage} HP`, "log-enemy");
+            }
+            
+            player.hp -= damage;
+            shakePlayer = 12;
+            createHitParticles(canvas.width * 0.25, canvas.height * 0.5, "#ff0044");
+            
+            if (player.hp <= 0) {
+                player.hp = 0;
+                gameOver(false);
+                return;
+            }
+            
+            isDefending = false;
+            isPlayerTurn = true;
+            checkTransformationAvailable();
+            updateUI();
+        }
+
+        function calculateDamage(atk, def) {
+            const baseDamage = Math.max(1, atk - def * 0.5);
+            const variance = baseDamage * 0.2;
+            return Math.floor(baseDamage + (Math.random() * variance * 2 - variance));
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // VICTOIRE / DÉFAITE
+        // ═══════════════════════════════════════════════════════════════
+
+        function enemyDefeated() {
+            enemy.hp = 0;
+            defeatedEnemies++;
+            
+            const xpGain = 35 + currentEnemyIndex * 25 + (gameState === "boss" ? 150 : 0);
+            const creditsGain = 60 + currentEnemyIndex * 40 + (gameState === "boss" ? 300 : 0);
+            
+            playerXP += xpGain;
+            credits += creditsGain;
+            
+            addLog(`🎉 ${enemy.name} vaincu ! +${xpGain} XP, +${creditsGain} 💰`, "log-player");
+            checkLevelUp();
+            
+            // Soin partiel
+            player.hp = Math.min(player.maxHp, player.hp + 35);
+            
+            updateUI();
+            
+            if (gameState === "boss") {
+                setTimeout(() => gameOver(true), 1500);
+            } else {
+                currentEnemyIndex++;
+                if (currentEnemyIndex >= ENEMIES.length) {
+                    setTimeout(showBossWarning, 1500);
+                } else {
+                    setTimeout(startBattle, 1500);
+                }
+            }
+        }
+
+        function checkLevelUp() {
+            while (playerXP >= xpToNextLevel && playerLevel < 50) {
+                playerXP -= xpToNextLevel;
+                playerLevel++;
+                xpToNextLevel = Math.floor(xpToNextLevel * 1.15);
+                
+                player.atk += 2;
+                player.maxHp += 8;
+                player.hp = Math.min(player.maxHp, player.hp + 8);
+                
+                addLog(`⬆️ Niveau ${playerLevel} ! ATK+2, HP Max+8`, "log-special");
+            }
+        }
+
+        function showBossWarning() {
+            document.getElementById("boss-warning").style.display = "flex";
+        }
+
+        function gameOver(victory) {
+            gameState = "end";
+            const endScreen = document.getElementById("end-screen");
+            const endTitle = document.getElementById("end-title");
+            const endMessage = document.getElementById("end-message");
+            
+            if (victory) {
+                endScreen.className = "victory";
+                endScreen.style.display = "flex";
+                endTitle.textContent = "🏆 VICTOIRE TOTALE ! 🏆";
+                endMessage.innerHTML = `
+                    Vous avez vaincu AH-Fusion !<br>
+                    Le Cyber-Monde est sauvé !<br><br>
+                    Niveau final : ${playerLevel}<br>
+                    Crédits : ${credits} 💰<br>
+                    Forme finale : ${player.name}
+                `;
+            } else {
+                endScreen.className = "defeat";
+                endScreen.style.display = "flex";
+                endTitle.textContent = "💀 DÉFAITE 💀";
+                endMessage.innerHTML = `
+                    ${player.name} a été vaincu...<br>
+                    Le Cyber-Monde sombre dans le chaos.<br><br>
+                    Niveau atteint : ${playerLevel}
+                `;
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // MISE À JOUR UI
+        // ═══════════════════════════════════════════════════════════════
+
+        function updateUI() {
+            document.getElementById("stat-level").textContent = playerLevel;
+            document.getElementById("stat-xp").textContent = `${playerXP}/${xpToNextLevel}`;
+            document.getElementById("stat-credits").textContent = `${credits} 💰`;
+            document.getElementById("stat-combat").textContent = `${currentEnemyIndex + 1}/4`;
+            
+            // Afficher la forme actuelle
+            let formName = "Normal";
+            if (player.form === 99) formName = "OmniFusion";
+            else if (player.key === "ASUS") {
+                if (player.form === 1) formName = "SSJ";
+                else if (player.form === 2) formName = "SSJ2";
+                else if (player.form === 3) formName = "SSJ3";
+            }
+            else if (player.key === "MSI") {
+                if (player.form === 1) formName = "SSJ Dragon";
+                else if (player.form === 2) formName = "SSJ2 Dragon";
+            }
+            else if (player.key === "Samsung" && player.form === 1) formName = "Ultra God";
+            else if (player.key === "Apple" && player.form === 1) formName = "UI God";
+            
+            document.getElementById("stat-form").textContent = formName;
+            
+            const buttons = document.querySelectorAll(".action-btn");
+            buttons.forEach(btn => btn.disabled = !isPlayerTurn);
+            
+            document.getElementById("btn-special").textContent = `💥 ${player.special}`;
+        }
+
+        function addLog(message, className = "") {
+            const logContent = document.getElementById("log-content");
+            const entry = document.createElement("div");
+            entry.className = `log-entry ${className}`;
+            entry.innerHTML = message;
+            logContent.insertBefore(entry, logContent.firstChild);
+            
+            while (logContent.children.length > 25) {
+                logContent.removeChild(logContent.lastChild);
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // ANIMATIONS ET EFFETS VISUELS
+        // ═══════════════════════════════════════════════════════════════
+
+        function createTransformAnimation(color, withLightning = false, intense = false) {
+            animations.push({
+                type: "transform",
+                color: color,
+                alpha: 1,
+                radius: 0,
+                withLightning: withLightning,
+                intense: intense
+            });
+        }
+
+        function createGodAnimation(color) {
+            animations.push({
+                type: "god",
+                color: color,
+                alpha: 1,
+                phase: 0
+            });
+        }
+
+        function createFusionAnimation() {
+            animations.push({
+                type: "fusion",
+                alpha: 1,
+                phase: 0
+            });
+        }
+
+        function createHitParticles(x, y, color, isSpecial = false) {
+            const count = isSpecial ? 20 : 10;
+            for (let i = 0; i < count; i++) {
+                particules.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10,
+                    life: 1,
+                    color: color,
+                    size: isSpecial ? 6 : 4
+                });
+            }
+        }
+
+        function gameLoop() {
+            if (gameState === "end") return;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawBackground();
+            drawCharacter(player, canvas.width * 0.25, canvas.height * 0.5, true);
+            if (enemy) {
+                drawCharacter(enemy, canvas.width * 0.75, canvas.height * 0.5, false);
+            }
+            drawParticles();
+            drawAnimations();
+            drawUI();
+            
+            if (shakePlayer > 0) shakePlayer--;
+            if (shakeEnemy > 0) shakeEnemy--;
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        function drawBackground() {
+            // Grille cyberpunk
+            ctx.strokeStyle = "rgba(168, 85, 247, 0.08)";
+            ctx.lineWidth = 1;
+            
+            const gridSize = 25;
+            for (let x = 0; x < canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            // Ligne de séparation
+            ctx.strokeStyle = "rgba(168, 85, 247, 0.3)";
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        function drawCharacter(char, x, y, isPlayer) {
+            const shake = isPlayer ? shakePlayer : shakeEnemy;
+            const shakeX = shake > 0 ? (Math.random() - 0.5) * shake : 0;
+            const shakeY = shake > 0 ? (Math.random() - 0.5) * shake : 0;
+            
+            const drawX = x + shakeX;
+            const drawY = y + shakeY;
+            const size = canvas.width * 0.1;
+            
+            // Dessiner l'aura selon la forme
+            if (isPlayer) {
+                drawCharacterAura(char, drawX, drawY, size);
+            }
+            
+            // Corps du personnage
+            ctx.save();
+            ctx.shadowColor = char.color;
+            ctx.shadowBlur = 25;
+            
+            const gradient = ctx.createRadialGradient(drawX, drawY, 0, drawX, drawY, size);
+            gradient.addColorStop(0, char.color);
+            gradient.addColorStop(1, shadeColor(char.color, -40));
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(drawX, drawY, size, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Flash de dégâts
+            if (shake > 6) {
+                ctx.fillStyle = "rgba(255, 0, 0, 0.5)";
+                ctx.fill();
+            }
+            
+            ctx.restore();
+            
+            // Emoji
+            ctx.font = `${size * 0.9}px Arial`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(char.emoji, drawX, drawY);
+            
+            // Nom
+            ctx.font = `bold ${canvas.width * 0.018}px 'Segoe UI'`;
+            ctx.fillStyle = "#fff";
+            ctx.fillText(char.name, drawX, drawY + size + 18);
+            
+            // Barre de vie
+            drawHealthBar(drawX, drawY - size - 25, char.hp, char.maxHp, size * 1.4);
+        }
+
+        function drawCharacterAura(char, x, y, size) {
+            const time = Date.now() / 200;
+            
+            /* ═══════════════════════════════════════════════════════
+               AURAS ASUS SSJ / SSJ2 / SSJ3
+               ═══════════════════════════════════════════════════════ */
+            if (char.key === "ASUS") {
+                if (char.form >= 1) {
+                    // Aura dorée de base
+                    drawAura(x, y, size, "#ffd700", 0.3 + char.form * 0.1);
+                }
+                if (char.form >= 2) {
+                    // Éclairs SSJ2
+                    drawLightning(x, y, size, "#ffff00");
+                }
+                if (char.form >= 3) {
+                    // Aura massive SSJ3
+                    drawMassiveAura(x, y, size, "#ffff00");
+                    drawLightning(x, y, size * 1.3, "#ffffff");
+                }
+            }
+            
+            /* ═══════════════════════════════════════════════════════
+               AURAS MSI SSJ DRAGON / SSJ2 DRAGON
+               ═══════════════════════════════════════════════════════ */
+            else if (char.key === "MSI") {
+                if (char.form >= 1) {
+                    drawAura(x, y, size, "#ff6600", 0.4);
+                    drawFlames(x, y, size);
+                }
+                if (char.form >= 2) {
+                    drawMassiveAura(x, y, size, "#ff4400");
+                    drawLightning(x, y, size, "#ff6600");
+                }
+            }
+            
+            /* ═══════════════════════════════════════════════════════
+               AURA SAMSUNG ULTRA GOD MODE
+               ═══════════════════════════════════════════════════════ */
+            else if (char.key === "Samsung" && char.form === 1) {
+                drawGodAura(x, y, size, "#00d4ff");
+                drawHalo(x, y, size);
+            }
+            
+            /* ═══════════════════════════════════════════════════════
+               AURA APPLE UI GOD FORM
+               ═══════════════════════════════════════════════════════ */
+            else if (char.key === "Apple" && char.form === 1) {
+                drawGodAura(x, y, size, "#e0e0ff");
+                drawGlassEffect(x, y, size);
+            }
+            
+            /* ═══════════════════════════════════════════════════════
+               AURA OMNIFUSION
+               ═══════════════════════════════════════════════════════ */
+            else if (char.form === 99) {
+                drawOmniAura(x, y, size);
+            }
+        }
+
+        function drawAura(x, y, size, color, alpha) {
+            const time = Date.now() / 200;
+            const pulseSize = size * 1.4 + Math.sin(time) * 8;
+            
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            
+            const gradient = ctx.createRadialGradient(x, y, size * 0.5, x, y, pulseSize);
+            gradient.addColorStop(0, color);
+            gradient.addColorStop(0.6, color + "88");
+            gradient.addColorStop(1, "transparent");
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(x, y, pulseSize, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+        }
+
+        function drawMassiveAura(x, y, size, color) {
+            const time = Date.now() / 150;
+            const pulseSize = size * 1.8 + Math.sin(time) * 12;
+            
+            ctx.save();
+            ctx.globalAlpha = 0.5;
+            
+            const gradient = ctx.createRadialGradient(x, y, size * 0.3, x, y, pulseSize);
+            gradient.addColorStop(0, color);
+            gradient.addColorStop(0.4, color + "aa");
+            gradient.addColorStop(0.7, color + "44");
+            gradient.addColorStop(1, "transparent");
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(x, y, pulseSize, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+        }
+
+        function drawGodAura(x, y, size, color) {
+            const time = Date.now() / 300;
+            
+            ctx.save();
+            ctx.globalAlpha = 0.4;
+            
+            // Aura concentrique
+            for (let i = 0; i < 3; i++) {
+                const r = size * (1.3 + i * 0.3) + Math.sin(time + i) * 5;
+                const gradient = ctx.createRadialGradient(x, y, r - 10, x, y, r);
+                gradient.addColorStop(0, "transparent");
+                gradient.addColorStop(0.5, color + "66");
+                gradient.addColorStop(1, "transparent");
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            ctx.restore();
+        }
+
+        function drawHalo(x, y, size) {
+            const time = Date.now() / 400;
+            
+            ctx.save();
+            ctx.globalAlpha = 0.6;
+            ctx.strokeStyle = "#00d4ff";
+            ctx.lineWidth = 3;
+            ctx.shadowColor = "#00d4ff";
+            ctx.shadowBlur = 15;
+            
+            ctx.beginPath();
+            ctx.ellipse(x, y - size * 1.3, size * 0.6, size * 0.2, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            ctx.restore();
+        }
+
+        function drawGlassEffect(x, y, size) {
+            const time = Date.now() / 500;
+            
+            ctx.save();
+            ctx.globalAlpha = 0.3;
+            
+            // Effet verre iOS
+            const gradient = ctx.createLinearGradient(x - size, y - size, x + size, y + size);
+            gradient.addColorStop(0, "rgba(255, 255, 255, 0.8)");
+            gradient.addColorStop(0.5, "rgba(200, 200, 255, 0.2)");
+            gradient.addColorStop(1, "rgba(255, 255, 255, 0.8)");
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(x, y, size * 1.2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+        }
+
+        function drawLightning(x, y, size, color = "#ffff00") {
+            const time = Date.now();
+            if (time % 150 < 80) {
+                ctx.save();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 10;
+                
+                for (let i = 0; i < 4; i++) {
+                    const angle = (time / 80 + i * 1.5) % (Math.PI * 2);
+                    const startX = x + Math.cos(angle) * size * 1.4;
+                    const startY = y + Math.sin(angle) * size * 1.4;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY);
+                    
+                    let px = startX, py = startY;
+                    for (let j = 0; j < 6; j++) {
+                        px += (Math.random() - 0.5) * 25;
+                        py += (Math.random() - 0.5) * 25;
+                        ctx.lineTo(px, py);
+                    }
+                    ctx.stroke();
+                }
+                
+                ctx.restore();
+            }
+        }
+
+        function drawFlames(x, y, size) {
+            const time = Date.now() / 80;
+            
+            ctx.save();
+            ctx.globalAlpha = 0.6;
+            
+            for (let i = 0; i < 10; i++) {
+                const angle = (i / 10) * Math.PI * 2 + time * 0.4;
+                const dist = size * 1.2 + Math.sin(time + i) * 6;
+                const fx = x + Math.cos(angle) * dist;
+                const fy = y + Math.sin(angle) * dist;
+                
+                const gradient = ctx.createRadialGradient(fx, fy, 0, fx, fy, 12);
+                gradient.addColorStop(0, "#ffff00");
+                gradient.addColorStop(0.5, "#ff6600");
+                gradient.addColorStop(1, "transparent");
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(fx, fy - Math.sin(time * 2 + i) * 6, 12, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            ctx.restore();
+        }
+
+        function drawOmniAura(x, y, size) {
+            const time = Date.now() / 250;
+            
+            ctx.save();
+            ctx.globalAlpha = 0.7;
+            
+            const colors = ["#ff006e", "#a855f7", "#00d4ff", "#00ff88", "#ffd700"];
+            
+            for (let i = 0; i < colors.length; i++) {
+                const angle = time + (i / colors.length) * Math.PI * 2;
+                const dist = size * 1.5;
+                const ax = x + Math.cos(angle) * 15;
+                const ay = y + Math.sin(angle) * 15;
+                
+                const gradient = ctx.createRadialGradient(ax, ay, size * 0.4, ax, ay, dist);
+                gradient.addColorStop(0, colors[i]);
+                gradient.addColorStop(1, "transparent");
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(ax, ay, dist, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Éclairs multicolores
+            drawLightning(x, y, size, colors[Math.floor(time) % colors.length]);
+            
+            ctx.restore();
+        }
+
+        function drawHealthBar(x, y, hp, maxHp, width) {
+            const height = 10;
+            const ratio = Math.max(0, hp / maxHp);
+            
+            ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+            ctx.fillRect(x - width / 2, y, width, height);
+            
+            let color;
+            if (ratio > 0.5) color = "#00ff88";
+            else if (ratio > 0.25) color = "#ffaa00";
+            else color = "#ff0044";
+            
+            const gradient = ctx.createLinearGradient(x - width / 2, y, x - width / 2 + width * ratio, y);
+            gradient.addColorStop(0, color);
+            gradient.addColorStop(1, shadeColor(color, -30));
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(x - width / 2, y, width * ratio, height);
+            
+            ctx.strokeStyle = "#fff";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x - width / 2, y, width, height);
+            
+            ctx.font = "bold 9px 'Segoe UI'";
+            ctx.fillStyle = "#fff";
+            ctx.textAlign = "center";
+            ctx.fillText(`${Math.max(0, Math.floor(hp))}/${maxHp}`, x, y + 8);
+        }
+
+        function drawParticles() {
+            for (let i = particules.length - 1; i >= 0; i--) {
+                const p = particules[i];
+                
+                ctx.save();
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+                
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.03;
+                
+                if (p.life <= 0) {
+                    particules.splice(i, 1);
+                }
+            }
+        }
+
+        function drawAnimations() {
+            for (let i = animations.length - 1; i >= 0; i--) {
+                const anim = animations[i];
+                
+                if (anim.type === "transform") {
+                    ctx.save();
+                    ctx.globalAlpha = anim.alpha;
+                    
+                    const gradient = ctx.createRadialGradient(
+                        canvas.width * 0.25, canvas.height * 0.5, 0,
+                        canvas.width * 0.25, canvas.height * 0.5, anim.radius
+                    );
+                    gradient.addColorStop(0, anim.color);
+                    gradient.addColorStop(1, "transparent");
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.arc(canvas.width * 0.25, canvas.height * 0.5, anim.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    if (anim.withLightning && anim.alpha > 0.5) {
+                        drawLightning(canvas.width * 0.25, canvas.height * 0.5, anim.radius * 0.5, anim.color);
+                    }
+                    
+                    ctx.restore();
+                    
+                    anim.radius += anim.intense ? 8 : 5;
+                    anim.alpha -= 0.02;
+                    
+                    if (anim.alpha <= 0) animations.splice(i, 1);
+                }
+                else if (anim.type === "god") {
+                    ctx.save();
+                    ctx.globalAlpha = anim.alpha;
+                    
+                    // Flash divin
+                    ctx.fillStyle = anim.color;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    ctx.restore();
+                    
+                    anim.alpha -= 0.02;
+                    if (anim.alpha <= 0) animations.splice(i, 1);
+                }
+                else if (anim.type === "fusion") {
+                    ctx.save();
+                    ctx.globalAlpha = anim.alpha;
+                    
+                    const colors = ["#ff006e", "#a855f7", "#00d4ff", "#ffd700"];
+                    const colorIndex = Math.floor(anim.phase) % colors.length;
+                    
+                    ctx.fillStyle = colors[colorIndex];
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    ctx.restore();
+                    
+                    anim.phase += 0.4;
+                    anim.alpha -= 0.012;
+                    
+                    if (anim.alpha <= 0) animations.splice(i, 1);
+                }
+            }
+        }
+
+        function drawUI() {
+            // Indicateur de tour
+            ctx.font = `bold ${canvas.width * 0.025}px 'Segoe UI'`;
+            ctx.textAlign = "center";
+            ctx.fillStyle = isPlayerTurn ? "#00d4ff" : "#ff006e";
+            ctx.fillText(
+                isPlayerTurn ? "⚔️ VOTRE TOUR" : "⏳ TOUR ENNEMI",
+                canvas.width / 2, 25
+            );
+            
+            // Jauge d'énergie
+            if (player && player.canTransform) {
+                drawEnergyBar();
+            }
+        }
+
+        function drawEnergyBar() {
+            const barWidth = 90;
+            const barHeight = 7;
+            const x = 15;
+            const y = canvas.height - 25;
+            
+            ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+            ctx.fillRect(x, y, barWidth, barHeight);
+            
+            const energyRatio = Math.min(1, player.energy / 100);
+            const gradient = ctx.createLinearGradient(x, y, x + barWidth * energyRatio, y);
+            gradient.addColorStop(0, "#a855f7");
+            gradient.addColorStop(1, "#00d4ff");
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(x, y, barWidth * energyRatio, barHeight);
+            
+            ctx.strokeStyle = "#fff";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x, y, barWidth, barHeight);
+            
+            ctx.font = "9px 'Segoe UI'";
+            ctx.fillStyle = "#fff";
+            ctx.textAlign = "left";
+            ctx.fillText(`⚡ ${Math.floor(player.energy)}%`, x, y - 4);
+        }
+
+        function shadeColor(color, percent) {
+            const num = parseInt(color.replace("#", ""), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) + amt;
+            const G = (num >> 8 & 0x00FF) + amt;
+            const B = (num & 0x0000FF) + amt;
+            return "#" + (0x1000000 + 
+                (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 + 
+                (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 + 
+                (B < 255 ? B < 1 ? 0 : B : 255)
+            ).toString(16).slice(1);
+        }
+
+        // Lancement
+        window.onload = init;
+    </script>
+</body>
+</html>
